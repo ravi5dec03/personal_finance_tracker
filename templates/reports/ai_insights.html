@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Insights — Finance Tracker{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">Financial Insights</h2>
+    <span style="color: var(--text-muted); font-size: 0.95rem;">Analysis based on your last 30 days of activity.</span>
+</div>
+
+<!-- 30-Day Snapshot as a split design -->
+<div class="card" style="padding: 0; overflow: hidden; border: 1px solid var(--border); margin-bottom: 2rem;">
+    <!-- Top Blue Section -->
+    <div style="background: linear-gradient(135deg, #818CF8 0%, #6366F1 100%); color: #fff; padding: 2rem; position: relative;">
+        <div style="position: absolute; top: -50%; right: -10%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 70%); border-radius: 50%;"></div>
+        <div style="position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+                <div style="font-size: 0.9rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.9; margin-bottom: 0.5rem;">Net Savings</div>
+                <div style="font-size: 2.5rem; font-weight: 800; line-height: 1;">{{ context.currency_symbol }}{{ context.savings }}</div>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 0.85rem; opacity: 0.9; margin-bottom: 0.25rem;">Savings Rate</div>
+                <div style="font-size: 1.25rem; font-weight: 700;">{{ context.savings_rate }}%</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bottom White Section -->
+    <div style="background: var(--card-bg); padding: 1.5rem 2rem;">
+        <div class="grid grid-3" style="gap: 1rem;">
+            <div>
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 0.25rem;">Income</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: var(--success);">{{ context.currency_symbol }}{{ context.income }}</div>
+            </div>
+            <div>
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 0.25rem;">Expenses</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: var(--danger);">{{ context.currency_symbol }}{{ context.expenses }}</div>
+            </div>
+            <div>
+                <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-bottom: 0.25rem;">Investments</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: var(--warning);">{{ context.currency_symbol }}{{ context.investments }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h3 style="font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 1.25rem; text-transform: uppercase; letter-spacing: 0.05em;">Actionable Insights</h3>
+
+<div class="grid grid-2">
+    {% for insight in insights %}
+    <div class="card" style="
+        padding: 1.75rem 2rem;
+        border-top: 4px solid {% if insight.type == 'positive' %}var(--success){% elif insight.type == 'warning' %}var(--warning){% elif insight.type == 'danger' %}var(--danger){% else %}var(--info){% endif %};
+        background-color: {% if insight.type == 'positive' %}rgba(34, 197, 94, 0.04){% elif insight.type == 'warning' %}rgba(245, 158, 11, 0.04){% elif insight.type == 'danger' %}rgba(239, 68, 68, 0.04){% else %}rgba(99, 102, 241, 0.04){% endif %};
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    ">
+        <div style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 1rem;">{{ insight.title }}</div>
+        <div style="font-size: 0.95rem; font-weight: 500; color: var(--text-main); line-height: 1.75;">{{ insight.body }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

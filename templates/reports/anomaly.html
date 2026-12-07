@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}Anomaly Detection — Finance Tracker{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">Anomaly Detection</h2>
+        <span style="color: var(--text-muted); font-size: 0.95rem;">Analysis in {{ preferred_currency.code }}</span>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom: 2rem; padding: 0; overflow: hidden;">
+    <div style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 1rem; background: {% if high_risk_count > 0 %}rgba(239, 68, 68, 0.05){% elif review_count > 0 %}rgba(245, 158, 11, 0.05){% else %}rgba(16, 185, 129, 0.05){% endif %};">
+        {% if high_risk_count > 0 %}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        <div>
+            <strong style="color: var(--danger); display: block; font-size: 1.05rem; margin-bottom: 0.15rem;">{{ high_risk_count }} high-risk anomal{{ high_risk_count|pluralize:"y,ies" }} detected</strong>
+            <p style="color: var(--text-muted); margin: 0; font-size: 0.9rem;">Immediate review recommended.</p>
+        </div>
+        {% elif review_count > 0 %}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        <div>
+            <strong style="color: var(--warning); display: block; font-size: 1.05rem; margin-bottom: 0.15rem;">{{ review_count }} transaction{{ review_count|pluralize }} require{{ review_count|pluralize:"s," }} review</strong>
+            <p style="color: var(--text-muted); margin: 0; font-size: 0.9rem;">No high-risk anomalies, but some unusual patterns found.</p>
+        </div>
+        {% else %}
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+        <div>
+            <strong style="color: var(--success); display: block; font-size: 1.05rem; margin-bottom: 0.15rem;">✓ No high-risk anomalies detected</strong>
+            <p style="color: var(--text-muted); margin: 0; font-size: 0.9rem;">All transactions passed analysis safely.</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    <div style="padding: 1.5rem;">
+        <h3 style="font-size: 1.05rem; margin-bottom: 1rem; color: var(--text-main);">Risk Overview</h3>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">{{ total_analyzed }} total transactions analyzed</p>
+        <div class="grid grid-3" style="gap: 1rem;">
+            <div style="border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; background: #fff;">
+                <div style="font-size: 1.5rem; font-weight: 800; color: var(--success);">{{ normal_count }}</div>
+                <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Normal</div>
+            </div>
+            <div style="border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; background: #fff;">
+                <div style="font-size: 1.5rem; font-weight: 800; color: var(--warning);">{{ review_count }}</div>
+                <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">Review</div>
+            </div>
+            <div style="border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; text-align: center; background: #fff;">
+                <div style="font-size: 1.5rem; font-weight: 800; color: var(--danger);">{{ high_risk_count }}</div>
+                <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase;">High Risk</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if anomalies %}
+<div class="card" style="margin-bottom: 2rem;">
+    <h2 class="card-title">Flagged Transactions (by Risk Score)</h2>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">
+                    <th style="padding: 1rem 0;">Risk</th>
+                    <th style="padding: 1rem 0;">Date</th>
+                    <th style="padding: 1rem 0;">Category</th>
+                    <th style="padding: 1rem 0;">Triggered Rules</th>
+                    <th style="padding: 1rem 0; text-align: right;">Amount</th>
+                    <th style="padding: 1rem 0; text-align: right;">Deviation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in anomalies %}
+                <tr style="border-bottom: 1px solid var(--border); {% if a.risk_score >= 60 %}background: rgba(239, 68, 68, 0.03);{% elif a.risk_score >= 35 %}background: rgba(245, 158, 11, 0.03);{% endif %}">
+                    <td style="padding: 1rem 0;">
+                        <span style="display: inline-flex; align-items: center; justify-content: center; padding: 0.25rem 0.6rem; border-radius: var(--radius-pill); font-weight: 700; font-size: 0.8rem; background: {% if a.risk_score >= 60 %}var(--danger){% elif a.risk_score >= 35 %}var(--warning){% else %}#eab308{% endif %}; color: #fff;">{{ a.risk_score }}</span>
+                    </td>
+                    <td style="padding: 1rem 0; font-weight: 500;">{{ a.tx.date|date:"M d, Y" }}</td>
+                    <td style="padding: 1rem 0;">
+                        <div style="font-weight: 600; color: var(--text-main);">{{ a.category }}</div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);">{{ a.tx.description|truncatewords:4|default:"—" }}</div>
+                    </td>
+                    <td style="padding: 1rem 0; font-size: 0.85rem;">
+                        <ul style="margin: 0; padding-left: 1.2rem; color: var(--text-muted);">
+                            {% for signal, val in a.signals.items %}
+                                {% if signal == 'zscore' %}<li>Z-Score ({{ val }})</li>
+                                {% elif signal == 'mad' %}<li>MAD Outlier</li>
+                                {% elif signal == 'iqr' %}<li>IQR Outlier</li>
+                                {% elif signal == 'round_number' %}<li>Round Number</li>
+                                {% elif signal == 'frequency' %}<li>Freq Spike</li>
+                                {% elif signal == 'velocity' %}<li>Velocity ({{ val }}x)</li>
+                                {% endif %}
+                            {% endfor %}
+                        </ul>
+                    </td>
+                    <td style="padding: 1rem 0; font-weight: 700; color: {% if a.risk_score >= 60 %}var(--danger){% else %}var(--warning){% endif %}; text-align: right;">
+                        {{ preferred_currency.symbol }}{{ a.converted_amount }}
+                        <div style="font-size: 0.8rem; font-weight: 500; color: var(--text-muted); margin-top: 0.2rem;">Avg: {{ preferred_currency.symbol }}{{ a.mean }}</div>
+                    </td>
+                    <td style="padding: 1rem 0; text-align: right;">
+                        <span style="display: inline-block; padding: 0.2rem 0.5rem; border-radius: var(--radius-pill); font-size: 0.8rem; font-weight: 600; background: {% if a.risk_score >= 60 %}#fef2f2{% else %}#fffbeb{% endif %}; color: {% if a.risk_score >= 60 %}var(--danger){% else %}var(--warning){% endif %};">+{{ a.deviation_pct }}%</span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Educational details hidden by default via HTML details element -->
+<details class="card" style="margin-bottom: 2rem; padding: 1.5rem; cursor: pointer;">
+    <summary style="font-weight: 700; font-size: 1.05rem; color: var(--text-main); outline: none;">How detection works (Under the Hood)</summary>
+    <div style="margin-top: 1.5rem; cursor: default;">
+        <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--text-main);">Category Averages</h3>
+        <div style="overflow-x: auto; margin-bottom: 2rem;">
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                <thead>
+                    <tr style="border-bottom: 1px solid var(--border); color: var(--text-muted);">
+                        <th style="padding: 0.75rem 0;">Category</th>
+                        <th style="padding: 0.75rem 0;">Transactions</th>
+                        <th style="padding: 0.75rem 0;">Average Spend</th>
+                        <th style="padding: 0.75rem 0;">Typical Range (±1σ)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in category_stats %}
+                    <tr style="border-bottom: 1px solid var(--border);">
+                        <td style="padding: 0.75rem 0; font-weight: 500;">{{ s.category }}</td>
+                        <td style="padding: 0.75rem 0;">{{ s.count }}</td>
+                        <td style="padding: 0.75rem 0;">{{ preferred_currency.symbol }}{{ s.mean }}</td>
+                        <td style="padding: 0.75rem 0; color: var(--text-muted);">±{{ preferred_currency.symbol }}{{ s.std_dev }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">No statistical data.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <h3 style="font-size: 1rem; margin-bottom: 0.5rem; color: var(--text-main);">Multi-Signal Detection Engine</h3>
+        <ol style="color: var(--text-muted); font-size: 0.9rem; margin-left: 1.5rem; line-height: 1.6;">
+            <li><strong>MAD (Median Absolute Deviation)</strong> — flags if modified Z-score &gt; 3.5</li>
+            <li><strong>Z-Score</strong> — flags if amount &gt; mean + 2σ</li>
+            <li><strong>IQR Outlier</strong> — flags if amount &gt; Q3 + 1.5 × IQR</li>
+            <li><strong>Round Number</strong> — flags suspiciously round amounts</li>
+            <li><strong>Frequency Spike</strong> — flags if day has 3× more transactions than average</li>
+            <li><strong>Velocity</strong> — flags 4+ same-category transactions on same day</li>
+        </ol>
+    </div>
+</details>
+{% endblock %}

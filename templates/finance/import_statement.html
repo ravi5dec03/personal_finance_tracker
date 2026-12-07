@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Import Bank Statement — Finance Tracker{% endblock %}
+
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <div>
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">Import Bank Statement</h2>
+        <span style="color: var(--text-muted); font-size: 0.95rem;">Bulk import transactions from CSV or PDF</span>
+    </div>
+    <a href="{% url 'finance:transaction_list' %}" class="btn btn-secondary btn-sm">Back to Transactions</a>
+</div>
+
+{% if step == 'upload' %}
+<!-- Upload Form -->
+<div class="card" style="max-width: 680px;">
+    <h3 class="card-title">Upload File</h3>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+            <label style="font-weight: 600; color: var(--text-main); display: block; margin-bottom: 0.5rem;">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+            <small style="color: var(--text-muted); display: block; margin-top: 0.5rem;">{{ field.help_text }}</small>
+            {% endif %}
+            {% for error in field.errors %}
+            <small style="color: var(--danger); display: block; font-weight: 600; margin-top: 0.5rem;">{{ error }}</small>
+            {% endfor %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary" style="margin-top: 0.5rem;">Preview Statement</button>
+    </form>
+
+    <div style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <strong style="color: var(--text-main); font-size: 0.95rem;">Standard CSV Structure:</strong>
+            <a href="{% url 'finance:download_sample_csv' %}" class="btn btn-secondary btn-sm">Download Sample CSV</a>
+        </div>
+        <pre style="background: var(--bg-main); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); font-family: monospace; font-size: 0.85rem; color: var(--text-main); overflow-x: auto;">date,description,amount
+2026-01-15,Grocery Store,45.99
+2026-01-16,Salary Deposit,5000.00
+2026-01-17,Netflix Subscription,15.99</pre>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem; line-height: 1.5;">
+            Supports unified <code>amount</code> or split <code>debit</code>/<code>credit</code> columns. Dates must be standard formats (e.g., YYYY-MM-DD). PDF Statements are also supported through document analysis.
+        </p>
+    </div>
+</div>
+
+{% elif step == 'preview' %}
+<!-- Preview Results -->
+<div class="grid grid-4" style="margin-bottom: 2rem;">
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 1.6rem; font-weight: 800; color: var(--primary);">{{ total_rows }}</div>
+        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-top: 0.25rem;">Total Rows</div>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 1.6rem; font-weight: 800; color: var(--success);">{{ new_count }}</div>
+        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-top: 0.25rem;">New Entries</div>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 1.6rem; font-weight: 800; color: var(--warning);">{{ duplicates }}</div>
+        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-top: 0.25rem;">Duplicates</div>
+    </div>
+    <div class="card" style="padding: 1.25rem; text-align: center;">
+        <div style="font-size: 1.6rem; font-weight: 800; color: var(--danger);">{{ errors|length }}</div>
+        <div style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-top: 0.25rem;">Errors</div>
+    </div>
+</div>
+
+{% if errors %}
+<div class="card" style="border-left: 4px solid var(--danger); background: #fef2f2;">
+    <strong style="color: var(--danger);">Parsing Warnings &amp; Errors:</strong>
+    <ul style="margin: 0.5rem 0 0; padding-left: 1.25rem; color: var(--text-muted); font-size: 0.9rem;">
+        {% for err in errors %}
+        <li>{{ err }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if rows %}
+<div class="card" style="margin-bottom: 2rem;">
+    <h2 class="card-title">Preview Extracted Transactions</h2>
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;">
+                    <th style="padding: 1rem 0; font-weight: 600;">#</th>
+                    <th style="padding: 1rem 0; font-weight: 600;">Date</th>
+                    <th style="padding: 1rem 0; font-weight: 600;">Description</th>
+                    <th style="padding: 1rem 0; font-weight: 600;">Amount</th>
+                    <th style="padding: 1rem 0; font-weight: 600;">Type</th>
+                    <th style="padding: 1rem 0; font-weight: 600;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr style="border-bottom: 1px solid var(--border); {% if row.is_duplicate %}background: rgba(245, 158, 11, 0.03);{% elif row.is_uncategorized %}background: rgba(239, 68, 68, 0.03);{% endif %}">
+                    <td style="padding: 1rem 0; color: var(--text-muted);">{{ row.row_num }}</td>
+                    <td style="padding: 1rem 0; font-weight: 500;">{{ row.date|date:"M d, Y" }}</td>
+                    <td style="padding: 1rem 0; color: var(--text-main);">{{ row.description|truncatewords:8|default:"—" }}</td>
+                    <td style="padding: 1rem 0; font-weight: 700; color: {% if row.type == 'INCOME' %}var(--success){% else %}var(--danger){% endif %};">
+                        {{ currency.symbol }}{{ row.amount }}
+                    </td>
+                    <td style="padding: 1rem 0;">
+                        <span class="badge {% if row.type == 'INCOME' %}badge-success{% else %}badge-danger{% endif %}">{{ row.type }}</span>
+                    </td>
+                    <td style="padding: 1rem 0;">
+                        {% if row.is_duplicate %}
+                        <span class="badge badge-warning">Duplicate</span>
+                        {% else %}
+                        <span class="badge badge-success">Ready</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+{% if new_count > 0 %}
+<form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="confirm_import" value="1">
+    <input type="hidden" name="session_key" value="{{ session_key }}">
+    <div style="display: flex; gap: 0.75rem;">
+        <button type="submit" class="btn btn-primary">Confirm &amp; Import {{ new_count }} Transaction{{ new_count|pluralize }}</button>
+        <a href="{% url 'finance:import_statement' %}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% else %}
+<div class="card" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3);">
+    <strong style="color: var(--warning);">No new transactions to import.</strong>
+    <p style="margin: 0.35rem 0 1rem 0; color: var(--text-muted); font-size: 0.9rem;">All parsed rows are either duplicates or contained unrecoverable errors.</p>
+    <a href="{% url 'finance:import_statement' %}" class="btn btn-secondary btn-sm">Try Another Statement</a>
+</div>
+{% endif %}
+
+{% elif step == 'done' %}
+<!-- Import Complete -->
+<div class="card" style="text-align: center; padding: 4rem 2rem; max-width: 600px; margin: 0 auto;">
+    <h3 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem;">Import Successful</h3>
+    <p style="color: var(--text-muted); margin-bottom: 2rem; font-size: 1rem; line-height: 1.6;">
+        Successfully imported <strong>{{ imported }}</strong> transaction{{ imported|pluralize }}.
+        {% if skipped > 0 %}<br>Skipped <strong>{{ skipped }}</strong> duplicate{{ skipped|pluralize }} or unparsed row{{ skipped|pluralize }}.{% endif %}
+    </p>
+    <div style="display: flex; gap: 0.75rem; justify-content: center;">
+        <a href="{% url 'finance:transaction_list' %}" class="btn btn-primary">View Ledger</a>
+        <a href="{% url 'finance:import_statement' %}" class="btn btn-secondary">Import Another</a>
+    </div>
+</div>
+{% endif %}
+
+<style>
+    /* Scope input field styling for the upload form */
+    .form-group input[type="file"] {
+        width: 100%;
+        padding: 0.75rem;
+        background: var(--bg-main);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        font-family: inherit;
+        font-size: 0.9rem;
+    }
+</style>
+{% endblock %}
